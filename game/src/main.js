@@ -10,7 +10,7 @@ import {
 } from './track.js';
 import { makeKart, stepKart, aiInput, collideKarts, forwardSpeed } from './kart.js';
 import {
-  makeItemState, collectBoxes, tickRoulette, useItem, stepItems,
+  makeItemState, collectBoxes, tickBoxes, tickRoulette, useItem, stepItems,
 } from './items.js';
 import { makeAudio } from './audio.js';
 import {
@@ -142,6 +142,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
   }
   keys.add(key === ' ' ? 'space' : key);
+  if (event.repeat) return;
   audio.unlock();
   if (key === 'enter' && (game.state === 'menu' || game.state === 'results')) startRace();
   if ((key === ' ' || key === 'e') && game.state === 'racing') firePlayerItem();
@@ -184,6 +185,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => { mouseX = canvasPoint(event).x; });
 window.addEventListener('pointerup', () => { mouseDown = false; });
+window.addEventListener('blur', () => { keys.clear(); mouseDown = false; });
 
 // ------------------------------------------------------------- race logic
 
@@ -235,6 +237,7 @@ function checkLap(kart) {
 
 function stepRace(dt, autopilot = false) {
   game.raceTime += dt;
+  tickBoxes(game.items, dt);
   for (const kart of game.karts) {
     const input = kart.index === 0 && !autopilot
       ? playerInput()
@@ -253,7 +256,7 @@ function stepRace(dt, autopilot = false) {
       }
     }
 
-    if (collectBoxes(game.items, kart, dt, game.random) && kart.index === 0) {
+    if (!kart.finished && collectBoxes(game.items, kart, dt, game.random) && kart.index === 0) {
       audio.pickup();
       spawnParticles(kart.x, kart.y, 14, 'rgba(124,231,255,A)', 150, 4, 0.6);
     }
@@ -261,7 +264,7 @@ function stepRace(dt, autopilot = false) {
 
     // AI spends items with a little theatre: seekers at once, peels when
     // someone is close behind, turbos on straights.
-    if ((kart.index !== 0 || autopilot) && kart.item
+    if (!kart.finished && (kart.index !== 0 || autopilot) && kart.item
       && game.random() < dt * 0.4) {
       useItem(game.items, kart, game.karts);
     }
@@ -398,6 +401,8 @@ function frame(now) {
 
   // Letterbox the 1280x720 stage into whatever window we get.
   const scale = Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H);
+  canvas.style.width = `${Math.round(VIEW_W * scale)}px`;
+  canvas.style.height = `${Math.round(VIEW_H * scale)}px`;
   canvas.width = Math.round(VIEW_W * scale * devicePixelRatio);
   canvas.height = Math.round(VIEW_H * scale * devicePixelRatio);
   ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);

@@ -34,10 +34,13 @@ export function makeItemState(boxes) {
 
 // Drive over a box: it pops, the roulette spins for a beat, then the item
 // lands in the slot. Boxes regrow after six seconds.
-export function collectBoxes(state, kart, dt, random) {
+export function tickBoxes(state, dt) {
   for (const box of state.boxes) {
     if (box.taken > 0) box.taken = Math.max(0, box.taken - dt);
   }
+}
+
+export function collectBoxes(state, kart, dt, random) {
   if (kart.item || kart.itemRoulette > 0 || kart.spinTime > 0) return false;
   for (const box of state.boxes) {
     if (box.taken > 0) continue;
@@ -59,6 +62,7 @@ export function tickRoulette(kart, dt) {
   if (kart.itemRoulette <= 0) {
     kart.item = kart.pendingItem;
     kart.pendingItem = null;
+    kart.tripleLeft = null;
     return true;
   }
   return false;
@@ -124,6 +128,7 @@ function hitKart(kart, events) {
   kart.spinTime = 1.15;
   kart.boostTime = 0;
   kart.item = null;
+  kart.tripleLeft = null;
   kart.itemRoulette = 0;
   events.push({ type: 'spinOut', kart });
 }

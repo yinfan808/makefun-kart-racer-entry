@@ -16,8 +16,9 @@ export function ordinal(n) { return ORDINALS[n - 1] || `${n}th`; }
 
 export function formatTime(seconds) {
   if (!Number.isFinite(seconds)) return '--:--.-';
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
+  const tenths = Math.round(seconds * 10);
+  const m = Math.floor(tenths / 600);
+  const s = (tenths - m * 600) / 10;
   return `${m}:${s.toFixed(1).padStart(4, '0')}`;
 }
 
@@ -639,7 +640,7 @@ export function drawHud(ctx, game) {
 }
 
 export function drawCountdown(ctx, game) {
-  const step = Math.ceil(game.countdown);
+  const step = Math.min(3, Math.ceil(game.countdown));
   const label = game.countdown > 0 ? String(step) : 'GO!';
   ctx.save();
   ctx.translate(VIEW_W / 2, VIEW_H / 2 - 40);

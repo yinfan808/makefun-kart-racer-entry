@@ -159,7 +159,7 @@ export function stepKart(kart, input, track, dt, raceTime) {
 // from upcoming curvature, a wandering racing lane, and rubber-banding
 // gentle enough that a good player still pulls away.
 export function aiInput(kart, track, karts, dt, raceTime, random) {
-  if (kart.finished) return { throttle: 0.4, steer: 0, drift: false };
+  // Finished karts keep cruising the circuit behind the results board.
   kart.laneTimer -= dt;
   if (kart.laneTimer <= 0) {
     kart.laneTimer = 2.5 + random() * 4;
@@ -184,7 +184,8 @@ export function aiInput(kart, track, karts, dt, raceTime, random) {
   const rubberBand = Math.max(-26, Math.min(30, -gap * 0.012));
   const pace = (0.80 + kart.skill * 0.14) * MAX_SPEED + rubberBand;
   const targetSpeed = Math.min(pace, Math.max(215, cornerSpeed));
-  const throttle = speed < targetSpeed ? 1 : speed > targetSpeed + 46 ? -0.7 : 0.25;
+  let throttle = speed < targetSpeed ? 1 : speed > targetSpeed + 46 ? -0.7 : 0.25;
+  if (kart.finished) throttle = Math.min(throttle, 0.45);
   const drift = Math.abs(error) > 0.42 && speed > 270 && kart.skill > 0.45;
   return { throttle, steer, drift };
 }
